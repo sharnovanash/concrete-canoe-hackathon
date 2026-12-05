@@ -1,4 +1,4 @@
-"""Mapping poverty from space: Nigeria. Streamlit demo on the pipeline's real outputs.
+"""Seeing wealth from orbit: Nigeria. Streamlit demo on the pipeline's real outputs.
 
     streamlit run app.py -- --predictions results/predictions.csv --metrics results/metrics.json
 
@@ -22,7 +22,7 @@ from src.app import data as D  # noqa: E402
 from src.app.legend import HtmlLegend  # noqa: E402
 from src.app.geo import nearest_tile, quadkey_bounds, tiles_geojson  # noqa: E402
 
-st.set_page_config(page_title="Mapping poverty from space: Nigeria", layout="wide",
+st.set_page_config(page_title="Seeing wealth from orbit: Nigeria", layout="wide",
                    initial_sidebar_state="collapsed")
 st.markdown("""<style>
 .block-container {padding-top: 1.6rem; padding-bottom: 2rem;}
@@ -108,7 +108,7 @@ if inp.any_mock:
     st.warning("**MOCK DATA**: synthetic tiles and metrics for a dry run, not results. "
                + " ".join(inp.notes), icon="⚠️")
 
-st.title("Mapping poverty from space: Nigeria")
+st.title("Seeing wealth from orbit: Nigeria")
 st.markdown(
     "The **Relative Wealth Index (RWI)** scores each ~2.4 km area by how wealthy it is compared "
     "with the rest of the country (negative = poorer). We predict it from Sentinel-2 satellite "
