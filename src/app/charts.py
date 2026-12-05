@@ -74,8 +74,10 @@ def leakage_plot(curves):
     color = {"leakage_moco_ridge": C_MAIN, "leakage_knn_coords": C_BASE,
              "leakage_ridge_coords": C_THIRD}
     fig, ax = plt.subplots(figsize=(6.4, 3.3), dpi=150)
-    for s, g in curves.groupby("series", sort=False):
-        g = g.sort_values("block_km")
+    order = [s for s in ("leakage_moco_ridge", "leakage_knn_coords", "leakage_ridge_coords")
+             if s in set(curves["series"])] + sorted(set(curves["series"]) - set(color))
+    for s in order:
+        g = curves[curves["series"] == s].sort_values("block_km")
         x = [pos[k] for k in g["block_km"]]
         c = color.get(s, C_OTHER)
         ax.plot(x, g["r2"], "-o", color=c, lw=2, ms=5, label=g["label"].iloc[0],
@@ -129,3 +131,18 @@ def recall_curve_plot(ks, series, k_now):
     _style(ax)
     fig.tight_layout()
     return fig
+
+
+def legend_html(title: str, vmin: float, vmax: float, cmap_name: str, left: str, right: str) -> str:
+    """Self-contained HTML for a horizontal gradient legend (no d3 / external JS)."""
+    stops = to_hex(np.linspace(vmin, vmax, 11), cmap_name, vmin, vmax)
+    grad = ", ".join(f"{c} {i * 10}%" for i, c in enumerate(stops))
+    return (
+        '<div style="background:rgba(255,255,255,0.92);padding:6px 9px;border-radius:5px;'
+        'font:12px/1.3 sans-serif;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.25);width:230px">'
+        f'<div style="font-weight:600;margin-bottom:4px">{title}</div>'
+        f'<div style="height:10px;border-radius:2px;background:linear-gradient(to right, {grad})"></div>'
+        '<div style="display:flex;justify-content:space-between;margin-top:2px">'
+        f'<span>{vmin:+.2f}</span><span>0</span><span>{vmax:+.2f}</span></div>'
+        '<div style="display:flex;justify-content:space-between;color:#666">'
+        f'<span>{left}</span><span>{right}</span></div></div>')
