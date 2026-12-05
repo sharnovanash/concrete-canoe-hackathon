@@ -7,7 +7,6 @@ Falls back to data/mock/ (with a MOCK DATA banner) when an input file is missing
 import sys
 from pathlib import Path
 
-import branca.colormap as bcm
 import folium
 import matplotlib.pyplot as plt
 import numpy as np
@@ -20,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from src.app import analysis as A  # noqa: E402
 from src.app import charts as C  # noqa: E402
 from src.app import data as D  # noqa: E402
+from src.app.legend import HtmlLegend  # noqa: E402
 from src.app.geo import nearest_tile, quadkey_bounds, tiles_geojson  # noqa: E402
 
 st.set_page_config(page_title="Mapping poverty from space: Nigeria", layout="wide",
@@ -28,7 +28,7 @@ st.markdown("""<style>
 .block-container {padding-top: 1.6rem; padding-bottom: 2rem;}
 h1 {font-size: 1.9rem !important; margin-bottom: 0 !important;}
 [data-testid="stMetricValue"] {font-size: 1.6rem;}
-.noimg {height: 190px; border: 1px dashed #bbb; border-radius: 6px; display: flex;
+.noimg {height: 150px; border: 1px dashed #bbb; border-radius: 6px; display: flex;
         align-items: center; justify-content: center; color: #888; font-size: 0.95rem;
         background: #fafafa;}
 </style>""", unsafe_allow_html=True)
@@ -145,30 +145,33 @@ with left:
                    "percentile) for true, predicted and baseline")
 
     gj = layer_geojson(*PKEY, col)
-    m = folium.Map(location=[9.1, 8.3], zoom_start=6, tiles="CartoDB positron",
-                   prefer_canvas=True, control_scale=True)
+    m = folium.Map(location=[9.1, 8.3], zoom_start=6, tiles="OpenStreetMap",
+                   prefer_canvas=True, control_scale=True,
+                   scroll_wheel_zoom=False)
     folium.GeoJson(
         gj, name=layer,
         style_function=lambda f: {"fillColor": f["properties"]["c"], "color": f["properties"]["c"],
-                                  "weight": 1, "fillOpacity": 0.9},
+                                  "weight": 2.5, "fillOpacity": 0.9},
         highlight_function=lambda f: {"weight": 3, "color": "#111111"},
         tooltip=folium.GeoJsonTooltip(fields=["tile_id", "true", "pred", "base"],
                                       aliases=["Tile", "True RWI", "Predicted", f"Baseline ({base_label})"]),
     ).add_to(m)
-    legend = bcm.LinearColormap(C.to_hex(np.linspace(-lim, lim, 11), cmap, -lim, lim),
-                                vmin=-lim, vmax=lim, caption=layer)
-    legend.add_to(m)
+    if col == "residual":
+        lg = C.legend_html("Residual (pred − true)", -lim, lim, cmap, "under-estimates", "over-estimates")
+    else:
+        lg = C.legend_html(layer + " (RWI)", -lim, lim, cmap, "poorer", "richer")
+    HtmlLegend(lg).add_to(m)
 
     # selection outline is a separate feature group so the map does not re-render on click
     fg = folium.FeatureGroup(name="selection")
     sel = st.session_state.get("sel_tile")
     if sel is not None and sel in set(df["tile_id"]):
         s, w, n, e = quadkey_bounds(sel)
-        pad = 0.02
-        folium.Rectangle([[s - pad, w - pad], [n + pad, e + pad]], color="#111111", weight=2.5,
-                         fill=False).add_to(fg)
+        folium.Rectangle([[s, w], [n, e]], color="#111111", weight=3, fill=False).add_to(fg)
+        folium.CircleMarker([(s + n) / 2, (w + e) / 2], radius=14, color="#111111", weight=2.5,
+                            fill=False).add_to(fg)
 
-    out = st_folium(m, height=520, use_container_width=True, key="map", feature_group_to_add=fg,
+    out = st_folium(m, height=480, use_container_width=True, key="map", feature_group_to_add=fg,
                     returned_objects=["last_object_clicked", "last_clicked"])
     st.caption(caption + ". Click anywhere to inspect the nearest tile.")
 
@@ -184,7 +187,7 @@ with left:
 
 
 def ordinal(p: float) -> str:
-    n = int(round(p))
+    n = min(100, max(1, int(round(p))))
     suf = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
     return f"{n}{suf}"
 
@@ -229,6 +232,14 @@ with right:
                "from a model trained without this tile's fold.")
 
 # ------------------------------------------------------------------ tabs
+def hl_for(roles):
+    def hl(row):
+        role = roles[row.name]
+        bg = "#dceafb" if role == "main" else "#fde6d8" if role == "baseline" else ""
+        return [f"background-color: {bg}; font-weight: 600" if bg else ""] * len(row)
+    return hl
+
+
 t_sowhat, t_models, t_leak = st.tabs(["So what: targeting", "Model comparison", "Leakage test"])
 
 with t_sowhat:
@@ -280,22 +291,22 @@ with t_models:
         st.markdown("All models, scored on the same tiles. **Spatial CV** holds out whole geographic "
                     "blocks, like predicting a region with no survey data; **random CV** splits tiles at "
                     "random. Sorted by spatial R².")
-        a, b = st.columns([1.6, 1])
-        show = tab.drop(columns=["model", "n"]).rename(columns={"name": "Model", "role": "Role"})
+        a, b = st.columns([2, 1])
         roles = tab["role"].tolist()
-
-        def hl(row):
-            role = roles[row.name]
-            bg = "#dceafb" if role == "main" else "#fde6d8" if role == "baseline" else ""
-            return [f"background-color: {bg}; font-weight: 600" if bg else ""] * len(row)
-
-        num = [c for c in show.columns if c not in ("Model", "Role")]
+        show = pd.DataFrame({
+            "Model": [n + (" · main" if r == "main" else " · baseline" if r == "baseline" else "")
+                      for n, r in zip(tab["name"], roles)],
+            "R² spatial": tab["R² spatial"], "R² random": tab["R² random"],
+            "Spearman spatial": tab["Spearman spatial"], "Spearman random": tab["Spearman random"],
+            "Recall@20 spatial": tab["Bottom-20% recall spatial"],
+            "Recall@20 random": tab["Bottom-20% recall random"],
+        })
+        num = list(show.columns[1:])
         with a:
-            st.dataframe(show.style.apply(hl, axis=1).format({c: "{:.3f}" for c in num}, na_rep="–"),
-                         hide_index=True, width="stretch",
-                         height=38 + 35 * len(show))
-            st.caption("Blue row: main model. Orange row: nightlights baseline. "
-                       "Bottom-20% recall: share of the truly poorest 20% found by targeting the predicted poorest 20% (random = 0.20).")
+            st.dataframe(show.style.apply(hl_for(roles), axis=1).format({c: "{:.3f}" for c in num}, na_rep="–"),
+                         hide_index=True, width="stretch", height=38 + 35 * len(show))
+            st.caption("Blue: main model. Orange: nightlights baseline. Recall@20: share of the truly "
+                       "poorest 20% found by targeting the predicted poorest 20% (random = 0.20).")
         with b:
             fig = C.model_r2_bars(tab, main_model, base_model)
             st.pyplot(fig, width="stretch")
@@ -340,11 +351,15 @@ with t_leak:
     if not tab.empty:
         g = tab[["name", "role", "R² random", "R² spatial"]].copy()
         g["Change (spatial − random)"] = g["R² spatial"] - g["R² random"]
-        g = g.rename(columns={"name": "Model", "role": "Role"})
+        groles = g["role"].tolist()
+        g["name"] = [n + (" · main" if r == "main" else " · baseline" if r == "baseline" else "")
+                     for n, r in zip(g["name"], groles)]
+        g = g.drop(columns=["role"]).rename(columns={"name": "Model"})
         st.markdown("**Spatial vs random CV, all models.** A small change means the score holds up "
                     "on unseen regions.")
-        st.dataframe(g.style.format({c: "{:+.3f}" if c.startswith("Change") else "{:.3f}"
-                                     for c in g.columns[2:]}, na_rep="–"),
+        st.dataframe(g.style.apply(hl_for(groles), axis=1)
+                     .format({c: "{:+.3f}" if c.startswith("Change") else "{:.3f}"
+                              for c in g.columns[1:]}, na_rep="–"),
                      hide_index=True, width="stretch")
 
 # ------------------------------------------------------------------ pipeline figures
