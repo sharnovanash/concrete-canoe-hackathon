@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# large / regenerable data (owned by main pipeline)
+data/raw/
+data/imagery/
+data/thumbs/
+data/features/
+data/processed/
+logs/
+data/*/raw/
+data/*/imagery/
+data/*/thumbs/
+data/*/features/
+results/metrics.lock
+data/mock/thumbs/

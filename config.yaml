@@ -1,0 +1,31 @@
+# Change country/year/sample size here, then rerun the pipeline (see README).
+seed: 42
+
+country:
+  name: Nigeria
+  iso3: NGA            # all data/results paths are namespaced by this
+  bbox: [2.6, 4.2, 14.7, 13.9]   # lon_min, lat_min, lon_max, lat_max
+  rwi_url: null        # optional direct CSV URL; null = resolve via the HDX API
+
+sampling:
+  n_tiles: 3000        # full run
+  n_smoke: 200         # smoke-test subset (a subset of the full sample)
+  strata: 10           # stratify by RWI quantile bins
+
+imagery:
+  year: 2019           # Sentinel-2 composite + nightlights year
+  collection: sentinel-2-l2a
+  max_cloud: 20        # eo:cloud_cover < this (%)
+  max_scenes: 6        # least-cloudy scenes used for the median per tile
+  size_px: 224         # 224 px * 10 m = 2.24 km (~ RWI tile)
+  resolution_m: 10
+  bands: [B02, B03, B04, B08, B11]   # stored in this order
+  workers: 16
+
+cv:
+  n_folds: 5
+  block_km: 50         # spatial block size for spatial CV
+
+model:
+  backbone: SENTINEL2_RGB_MOCO   # torchgeo ResNet50 weights; fallback: imagenet
+  batch_size: 32
