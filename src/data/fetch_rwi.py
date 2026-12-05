@@ -17,8 +17,7 @@ import time
 import pandas as pd
 import requests
 
-from src.common.config import paths
-from src.data._cfg import get_config as load_config
+from src.common.config import load_config, paths
 
 HDX = "https://data.humdata.org/api/3/action"
 UA = {"User-Agent": "rwi-hackathon-data-fetch/0.1"}
