@@ -3,7 +3,7 @@
 UN SDG 1 (no poverty) & SDG 10 (reduced inequalities). Inspired by Jean et al. 2016 (*Science*)
 and Yeh et al. 2020 (*Nature Communications*): a frozen CNN turns daytime satellite imagery into
 embeddings, and a linear model maps them to wealth. We compare against a nighttime-lights baseline
-and evaluate with **spatial** cross-validation.
+and evaluate with **spatial** cross-validation
 
 - **Labels:** Meta Relative Wealth Index (HDX, no account), ~2.4 km tiles. Stratified sample of 3,000 Nigerian tiles.
 - **Imagery:** Sentinel-2 L2A from Microsoft Planetary Computer (no account). Per tile, a per-pixel median of
