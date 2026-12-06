@@ -1,4 +1,4 @@
-# PovertyLens: Nigeria's Relative Wealth Index from Sentinel-2
+# Calculating Relative Wealth Index from Sentinel-2
 
 UN SDG 1 (no poverty) & SDG 10 (reduced inequalities). Inspired by Jean et al. 2016 (*Science*)
 and Yeh et al. 2020 (*Nature Communications*): a frozen CNN turns daytime satellite imagery into
