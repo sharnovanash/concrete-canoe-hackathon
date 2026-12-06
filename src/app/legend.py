@@ -25,3 +25,17 @@ class HtmlLegend(MacroElement):
         self._name = "HtmlLegend"
         self.html_json = json.dumps(html)
         self.position = position
+
+
+class ZoomControl(MacroElement):
+    """Leaflet zoom buttons at a chosen corner (use with folium.Map(zoom_control=False))."""
+    _template = Template("""
+        {% macro script(this, kwargs) %}
+        L.control.zoom({position: {{ this.position|tojson }}}).addTo({{ this._parent.get_name() }});
+        {% endmacro %}
+    """)
+
+    def __init__(self, position: str = "topright"):
+        super().__init__()
+        self._name = "ZoomControl"
+        self.position = position
