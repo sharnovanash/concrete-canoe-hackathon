@@ -22,6 +22,7 @@ THEME = {  # applied with streamlit.config.set_option before the first paint
 
 CSS = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500;600&display=swap');
 html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp summary, .stApp h1, .stApp h2,
 .stApp h3, .stMarkdown {{ font-family: {FONT}; }}
 [data-testid="stIconMaterial"], .material-symbols-rounded {{ font-family: "Material Symbols Rounded" !important; }}
@@ -34,8 +35,9 @@ header[data-testid="stHeader"] {{ background: transparent; height: 0; }}
 /* top bar */
 .topbar {{ display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem;
           padding: 0 0 14px 0; border-bottom: 1px solid {HAIR}; margin-bottom: 14px; }}
-.topbar h1 {{ font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 0; padding: 0;
-             color: {INK}; line-height: 1.2; }}
+.stApp .topbar h1 {{ font-family: "IBM Plex Sans", "Helvetica Neue", Arial, {FONT} !important;
+             font-size: 38px; font-weight: 600; letter-spacing: -0.015em; margin: 0; padding: 0;
+             line-height: 1.1; color: #0b2545; }}
 .topbar .sub {{ font-size: 13px; color: {INK2}; margin-top: 3px; max-width: 640px; line-height: 1.4; }}
 .stats {{ display: flex; gap: 0; }}
 .stat {{ padding: 0 22px; border-left: 1px solid {HAIR}; }}

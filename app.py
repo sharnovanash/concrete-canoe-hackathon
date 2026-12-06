@@ -1,4 +1,4 @@
-"""Seeing wealth from orbit: Nigeria. Streamlit demo on the pipeline's real outputs.
+"""PovertyLens: seeing wealth from orbit (Nigeria). Streamlit demo on the pipeline's real outputs.
 
     streamlit run app.py -- --predictions results/predictions.csv --metrics results/metrics.json
 
@@ -24,7 +24,8 @@ from src.app import ui as U  # noqa: E402
 from src.app.geo import nearest_tile, quadkey_bounds, tiles_geojson  # noqa: E402
 from src.app.legend import HtmlLegend, ZoomControl  # noqa: E402
 
-TITLE = "Seeing wealth from orbit"
+TITLE = "PovertyLens"
+TAGLINE = "Seeing wealth from orbit: Nigeria"
 st.set_page_config(page_title=f"{TITLE}: Nigeria", layout="wide", initial_sidebar_state="collapsed")
 
 # Force the light theme from inside the app (no config file needed); one rerun on first load.
@@ -121,8 +122,8 @@ stats = [
      (f"{base_label}: {rec20_base * 100:.0f}% · " if rec20_base is not None else "") + "random: 20%"),
 ]
 st.markdown(U.topbar(
-    f"{TITLE}: Nigeria",
-    "The Relative Wealth Index (RWI) ranks every ~2.4 km area by how wealthy it is compared with "
+    TITLE,
+    f"<b>{TAGLINE}.</b> The Relative Wealth Index (RWI) ranks every ~2.4 km area by how wealthy it is compared with "
     "the rest of the country. We estimate it from Sentinel-2 satellite images alone.",
     stats), unsafe_allow_html=True)
 
@@ -189,12 +190,25 @@ with mapcol:
     st.markdown(f'<div class="mapnote">{U.esc(note)} Click anywhere to inspect the nearest tile.</div>',
                 unsafe_allow_html=True)
 
-    click = (out or {}).get("last_object_clicked") or (out or {}).get("last_clicked")
-    if click and click.get("lat") is not None and click.get("lng") is not None:
-        key = (round(click["lat"], 6), round(click["lng"], 6))
-        if st.session_state.get("last_click") != key:
-            st.session_state["last_click"] = key
-            i, dist = nearest_tile(df["lat"], df["lon"], click["lat"], click["lng"])
+    # st_folium keeps returning the *previous* value of whichever click type did not just
+    # happen (e.g. a stale last_object_clicked after you click empty map), so act on the
+    # one that changed since the last run rather than always preferring object clicks.
+    def _pt(v):
+        if v and v.get("lat") is not None and v.get("lng") is not None:
+            return (round(float(v["lat"]), 6), round(float(v["lng"]), 6))
+        return None
+
+    out = out or {}
+    seen = st.session_state.setdefault("seen_clicks", {})
+    new_pt = None
+    for src in ("last_object_clicked", "last_clicked"):
+        pt = _pt(out.get(src))
+        if pt is not None and seen.get(src) != pt:
+            seen[src] = pt
+            new_pt = pt
+    if new_pt is not None:
+        i, dist = nearest_tile(df["lat"], df["lon"], new_pt[0], new_pt[1])
+        if df.at[i, "tile_id"] != st.session_state.get("sel_tile"):
             st.session_state["sel_tile"] = df.at[i, "tile_id"]
             st.session_state["sel_dist"] = dist
             st.rerun()
